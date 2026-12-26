@@ -64,7 +64,7 @@ def add():
 @app.post("/start")
 def start():
     mode = request.form["mode"]
-    modes = ["write", "choice", "listen"]
+    modes = ["write", "choice", "listen", "recall"]
     if request.form.get("source") == "hard":
         rows = hard_words()[:20]
         random.shuffle(rows)
@@ -89,12 +89,21 @@ def play():
                                score=session["score"], total=session["total"])
     wid, mode, retry = queue[0]
     w = words[wid]
+    if mode == "recall" and not w["ar"]:
+        mode = "write"
     data = dict(w=w, mode=mode, retry=retry, left=len(queue),
                 clean=w["sentence"].replace("*", ""),
                 gap=re.sub(r"\*[^*]+\*", "_____", w["sentence"], count=1).replace("*", ""))
 
     if request.method == "POST" and request.form["key"] == f"{wid}-{retry}":
-        result = quiz.check(request.form.get("answer", ""), w["form"], w["word"])
+        answer = request.form.get("answer", "")
+        target = w["word"] if mode == "recall" else w["form"]
+        result = quiz.check(answer, target, w["word"])
+        no_article = False
+        if mode == "recall" and result == "wrong":
+            base = quiz.ARTICLE.sub("", quiz.norm(w["word"]))
+            if quiz.bare(answer) == quiz.bare(base):
+                result, no_article = "near", True
         queue.pop(0)
         if not retry:
             box, due = quiz.schedule(w["box"], w["due"], result)
@@ -107,7 +116,8 @@ def play():
             if result == "wrong":
                 queue.append([wid, mode, True])
         session["queue"] = queue
-        return render_template("quiz.html", state="result", result=result, **data)
+        return render_template("quiz.html", state="result", result=result,
+                               no_article=no_article, **data)
 
     options = []
     if mode == "choice":
@@ -135,3 +145,4 @@ def export():
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)
+

@@ -9,6 +9,7 @@
       <option value="write">كتابة</option>
       <option value="choice">اختيار من متعدد</option>
       <option value="listen">استماع ثم كتابة</option>
+      <option value="recall">من العربية إلى الفرنسية</option>
     </select>
     <button>ابدأ التدريب</button>
   </form>
@@ -18,8 +19,13 @@
   <a href="/">تدريب جديد</a>
 {% elif state == "ask" %}
   <p>بقي {{ left }}{% if retry %} (محاولة ثانية){% endif %}</p>
-  <p class="q" dir="ltr">{{ gap }}</p>
-  <p>{{ w.ar }}</p>
+  {% if mode == "recall" %}
+    <p class="q">{{ w.ar }}</p>
+    <p>اكتب الكلمة بالفرنسية، مع أداة التعريف إن كانت اسماً.</p>
+  {% else %}
+    <p class="q" dir="ltr">{{ gap }}</p>
+    <p>{{ w.ar }}</p>
+  {% endif %}
   {% if mode == "listen" %}
     <button type="button" data-say="{{ w.form }}" data-auto>🔊 الكلمة</button>
     <button type="button" data-say="{{ clean }}">🔊 الجملة</button>
@@ -37,9 +43,11 @@
   </form>
 {% else %}
   {% if result == "exact" %}<p class="ok">صحيح!</p>
+  {% elif no_article %}<p class="no">الكلمة صحيحة، لكن نسيت أداة التعريف.</p>
   {% elif result == "near" %}<p class="no">قريب جداً، انتبه للحركات.</p>
   {% else %}<p class="no">غير صحيح.</p>{% endif %}
-  <p dir="ltr"><b>{{ w.form }}</b> ({{ w.word }})<br>{{ clean }}</p>
+  <p dir="ltr"><b>{{ w.word if mode == "recall" else w.form }}</b>
+    {% if mode != "recall" %}({{ w.word }}){% endif %}<br>{{ clean }}</p>
   <button type="button" data-say="{{ clean }}">🔊 استمع</button>
   <a href="/quiz">التالي</a>
 {% endif %}
