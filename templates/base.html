@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>دفتر مفرداتي</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+  <nav>
+    {% for url, name in [("/", "التدريب"), ("/add", "إضافة"), ("/words", "كلماتي"), ("/hard", "الصعبة"), ("/stats", "الإحصاء")] %}
+      <a href="{{ url }}" {% if request.path == url %}class="active"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </nav>
+  {% block content %}{% endblock %}
+  <script src="/static/app.js"></script>
+</body>
+</html>

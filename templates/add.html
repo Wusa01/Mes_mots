@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+{% if saved %}<p class="ok">تم حفظ {{ saved }} كلمة.</p>{% endif %}
+<form method="post">
+  <textarea name="text" rows="10" dir="ltr" required>{{ text }}</textarea>
+  <button name="preview">معاينة</button>
+  {% if good %}<button name="save">حفظ {{ good|length }} كلمة</button>{% endif %}
+</form>
+{% for g in good %}<p dir="ltr"><b>{{ g[0] }}</b> : {{ g[2]|replace('*','') }}</p>{% endfor %}
+{% for b in bad %}<p class="no">سطر مخالف: <bdi>{{ b }}</bdi></p>{% endfor %}
+{% endblock %}

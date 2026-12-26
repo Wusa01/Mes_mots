@@ -1,0 +1,40 @@
+:root {
+  --bg: #f3f5ff; --ink: #1c2752; --card: #fff; --blue: #2f50c7;
+  --on: #fff; --ok: #19764a; --no: #c0344c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #131829; --ink: #e8ecfa; --card: #1d2440; --blue: #8fa8ff;
+          --on: #10152a; --ok: #63d69c; --no: #ff7d91; }
+}
+body {
+  font-family: sans-serif; max-width: 34rem; margin: auto;
+  padding: 16px; line-height: 1.8; background: var(--bg); color: var(--ink);
+}
+a { color: var(--blue); }
+nav { display: flex; gap: 4px; margin-bottom: 20px; }
+nav a {
+  flex: 1; text-align: center; padding: 8px 2px; border-radius: 10px;
+  background: var(--card); text-decoration: none; font-size: .9rem;
+}
+nav a.active { background: var(--blue); color: var(--on); }
+textarea, input, select, button {
+  font: inherit; box-sizing: border-box; border-radius: 10px;
+  border: 1.5px solid var(--blue); padding: 12px; margin: 6px 0;
+  background: var(--card); color: var(--ink);
+}
+textarea, input, select { width: 100%; }
+textarea { height: 45vh; }
+button { width: 100%; background: var(--blue); color: var(--on); }
+button.acc { width: auto; margin: 3px; padding: 6px 14px; background: var(--card); color: var(--ink); }
+.q {
+  font-size: 1.4rem; background: var(--card); padding: 18px;
+  border-radius: 12px; border-right: 5px solid var(--no);
+}
+.ok { color: var(--ok); font-weight: bold; }
+.no { color: var(--no); font-weight: bold; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cards div { background: var(--card); border-radius: 12px; padding: 12px; text-align: center; }
+.cards b { display: block; font-size: 2rem; color: var(--blue); }
+label { display: block; margin-bottom: 8px; }
+progress { width: 100%; height: 12px; accent-color: var(--blue); }

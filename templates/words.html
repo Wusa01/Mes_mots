@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/export">نسخة احتياطية (Markdown)</a>
+{% for w in words %}
+  <p dir="ltr"><b>{{ w.word }}</b><br>{{ w.sentence|replace('*','') }}</p>
+  <form method="post" action="/delete/{{ w.id }}" onsubmit="return confirm('حذف الكلمة؟')">
+    <span>{{ w.ar }}</span> <button>حذف</button>
+  </form>
+{% else %}
+  <p>لا توجد كلمات بعد.</p>
+{% endfor %}
+{% endblock %}

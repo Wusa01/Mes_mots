@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+{% if words %}
+  <p>لديك {{ words|length }} كلمة صعبة.</p>
+  <form method="post" action="/start">
+    <input type="hidden" name="source" value="hard">
+    <select name="mode">
+      <option value="mix">متنوع</option>
+      <option value="write">كتابة</option>
+      <option value="choice">اختيار من متعدد</option>
+      <option value="listen">استماع ثم كتابة</option>
+    </select>
+    <button>تدرّب عليها</button>
+  </form>
+  {% for w in words %}
+    <p dir="ltr"><b>{{ w.word }}</b> ✗ {{ w.misses }}<br>{{ w.sentence|replace('*','') }}</p>
+  {% endfor %}
+{% else %}
+  <p>لا توجد كلمات صعبة حالياً.</p>
+{% endif %}
+{% endblock %}

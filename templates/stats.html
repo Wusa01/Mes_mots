@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="cards">
+  <div><b>{{ total }}</b>كل الكلمات</div>
+  <div><b>{{ mastered }}</b>متقنة</div>
+  <div><b>{{ due }}</b>للمراجعة اليوم</div>
+  <div><b>{{ new }}</b>جديدة</div>
+  <div><b>{{ hard }}</b>صعبة</div>
+</div>
+<h3>مستويات الحفظ</h3>
+{% for n in levels %}
+  <label>المستوى {{ loop.index0 }}: {{ n }}
+    <progress max="{{ total or 1 }}" value="{{ n }}"></progress>
+  </label>
+{% endfor %}
+{% endblock %}

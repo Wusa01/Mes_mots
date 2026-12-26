@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+{% if state == "home" %}
+  <p>لديك {{ count }} كلمة.</p>
+  {% if count %}
+  <form method="post" action="/start">
+    <select name="mode">
+      <option value="mix">متنوع</option>
+      <option value="write">كتابة</option>
+      <option value="choice">اختيار من متعدد</option>
+      <option value="listen">استماع ثم كتابة</option>
+    </select>
+    <button>ابدأ التدريب</button>
+  </form>
+  {% endif %}
+{% elif state == "end" %}
+  <p>انتهى التدريب: {{ score }} من {{ total }} من أول محاولة.</p>
+  <a href="/">تدريب جديد</a>
+{% elif state == "ask" %}
+  <p>بقي {{ left }}{% if retry %} (محاولة ثانية){% endif %}</p>
+  <p class="q" dir="ltr">{{ gap }}</p>
+  <p>{{ w.ar }}</p>
+  {% if mode == "listen" %}
+    <button type="button" data-say="{{ w.form }}" data-auto>🔊 الكلمة</button>
+    <button type="button" data-say="{{ clean }}">🔊 الجملة</button>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="key" value="{{ w.id }}-{{ retry }}">
+    {% if mode == "choice" %}
+      {% for o in options %}<button name="answer" value="{{ o }}" dir="ltr">{{ o }}</button>{% endfor %}
+    {% else %}
+      <input id="answer" name="answer" dir="ltr" lang="fr" autocomplete="off"
+             autocapitalize="off" spellcheck="false" required>
+      <div dir="ltr">{% for c in "éèêëàâçîïôûùœ'" %}<button type="button" class="acc">{{ c }}</button>{% endfor %}</div>
+      <button>تحقق</button>
+    {% endif %}
+  </form>
+{% else %}
+  {% if result == "exact" %}<p class="ok">صحيح!</p>
+  {% elif result == "near" %}<p class="no">قريب جداً، انتبه للحركات.</p>
+  {% else %}<p class="no">غير صحيح.</p>{% endif %}
+  <p dir="ltr"><b>{{ w.form }}</b> ({{ w.word }})<br>{{ clean }}</p>
+  <button type="button" data-say="{{ clean }}">🔊 استمع</button>
+  <a href="/quiz">التالي</a>
+{% endif %}
+{% endblock %}
