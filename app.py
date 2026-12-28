@@ -2,7 +2,7 @@ import os, random, re
 from datetime import date
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, session, Response
-import db, quiz
+import db, quiz, progress
 from parser import parse
 from tts import tts
 
@@ -14,6 +14,7 @@ if not KEY.exists():
 app.secret_key = KEY.read_bytes()
 
 db.init()
+progress.init()
 db.backup()
 
 def all_words():
@@ -44,7 +45,8 @@ def stats():
 
 @app.route("/")
 def home():
-    return render_template("quiz.html", state="home", count=len(all_words()))
+    return render_template("quiz.html", state="home",
+                           count=len(all_words()), streak=progress.streak())
 
 @app.route("/add", methods=["GET", "POST"])
 def add():
@@ -75,6 +77,7 @@ def start():
         for r in rows]
     session["total"] = len(session["queue"])
     session["score"] = 0
+    session["missed"] = []
     return redirect("/quiz")
 
 @app.route("/quiz", methods=["GET", "POST"])
@@ -85,7 +88,9 @@ def play():
     words = {r["id"]: r for r in all_words()}
     queue = [q for q in queue if q[0] in words]
     if not queue:
-        return render_template("quiz.html", state="end",
+        missed = [words[i] for i in session.get("missed", []) if i in words]
+        return render_template("quiz.html", state="end", missed=missed,
+                               streak=progress.streak(),
                                score=session["score"], total=session["total"])
     wid, mode, retry = queue[0]
     w = words[wid]
@@ -106,6 +111,7 @@ def play():
                 result, no_article = "near", True
         queue.pop(0)
         if not retry:
+            progress.mark_today()
             box, due = quiz.schedule(w["box"], w["due"], result)
             with db.connect() as con:
                 con.execute("""UPDATE words SET box=?, due=?, seen=seen+1,
@@ -113,6 +119,8 @@ def play():
                             (box, due, result == "wrong", wid))
             if result == "exact":
                 session["score"] += 1
+            else:
+                session["missed"] = session.get("missed", []) + [wid]
             if result == "wrong":
                 queue.append([wid, mode, True])
         session["queue"] = queue
@@ -145,4 +153,3 @@ def export():
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)
-

@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
+{% if state in ["ask", "result"] %}
+  <progress max="{{ session.total }}" value="{{ [session.total - session.queue|length, 0]|max }}"></progress>
+{% endif %}
+
 {% if state == "home" %}
-  <p>لديك {{ count }} كلمة.</p>
+  <div class="hero"><span>🇫🇷</span><h1>Bonjour !</h1>
+    <p>🔥 أيام متتالية: {{ streak }}</p><p>في دفترك {{ count }} كلمة</p></div>
   {% if count %}
   <form method="post" action="/start">
     <select name="mode">
@@ -11,19 +16,30 @@
       <option value="listen">استماع ثم كتابة</option>
       <option value="recall">من العربية إلى الفرنسية</option>
     </select>
-    <button>ابدأ التدريب</button>
+    <button class="big">ابدأ ({{ [count, 20]|min }} سؤالاً)</button>
   </form>
+  {% else %}
+    <a class="button" href="/add">أضف أول كلماتك</a>
   {% endif %}
+
 {% elif state == "end" %}
-  <p>انتهى التدريب: {{ score }} من {{ total }} من أول محاولة.</p>
-  <a href="/">تدريب جديد</a>
+  <div class="hero"><span>🏆</span><h1>أحسنت!</h1>
+    <p>{{ score }} من {{ total }} من أول محاولة</p><p>🔥 أيام متتالية: {{ streak }}</p></div>
+  {% if missed %}
+    <h3>راجع هذه الكلمات</h3>
+    {% for m in missed %}
+      <p class="q" dir="ltr">{{ m.word }}<br><small>{{ m.ar }}</small></p>
+    {% endfor %}
+  {% endif %}
+  <a class="button" href="/">تدريب جديد</a>
+
 {% elif state == "ask" %}
-  <p>بقي {{ left }}{% if retry %} (محاولة ثانية){% endif %}</p>
+  {% if retry %}<p class="no">محاولة ثانية</p>{% endif %}
   {% if mode == "recall" %}
-    <p class="q">{{ w.ar }}</p>
+    <div class="q">{{ w.ar }}</div>
     <p>اكتب الكلمة بالفرنسية، مع أداة التعريف إن كانت اسماً.</p>
   {% else %}
-    <p class="q" dir="ltr">{{ gap }}</p>
+    <div class="q" dir="ltr">{{ gap }}</div>
     <p>{{ w.ar }}</p>
   {% endif %}
   {% if mode == "listen" %}
@@ -33,22 +49,26 @@
   <form method="post">
     <input type="hidden" name="key" value="{{ w.id }}-{{ retry }}">
     {% if mode == "choice" %}
-      {% for o in options %}<button name="answer" value="{{ o }}" dir="ltr">{{ o }}</button>{% endfor %}
+      {% for o in options %}<button class="opt" name="answer" value="{{ o }}" dir="ltr">{{ o }}</button>{% endfor %}
     {% else %}
       <input id="answer" name="answer" dir="ltr" lang="fr" autocomplete="off"
              autocapitalize="off" spellcheck="false" required>
       <div dir="ltr">{% for c in "éèêëàâçîïôûùœ'" %}<button type="button" class="acc">{{ c }}</button>{% endfor %}</div>
-      <button>تحقق</button>
+      <button class="big">تحقق</button>
     {% endif %}
   </form>
+
 {% else %}
-  {% if result == "exact" %}<p class="ok">صحيح!</p>
-  {% elif no_article %}<p class="no">الكلمة صحيحة، لكن نسيت أداة التعريف.</p>
-  {% elif result == "near" %}<p class="no">قريب جداً، انتبه للحركات.</p>
-  {% else %}<p class="no">غير صحيح.</p>{% endif %}
-  <p dir="ltr"><b>{{ w.word if mode == "recall" else w.form }}</b>
-    {% if mode != "recall" %}({{ w.word }}){% endif %}<br>{{ clean }}</p>
+  <div class="q" dir="ltr">{{ clean }}</div>
   <button type="button" data-say="{{ clean }}">🔊 استمع</button>
-  <a href="/quiz">التالي</a>
+  <div class="sheet {{ 'good' if result == 'exact' else 'bad' }}">
+    <b>{% if result == "exact" %}✅ صحيح!
+       {% elif no_article %}نسيت أداة التعريف
+       {% elif result == "near" %}انتبه للحركات
+       {% else %}❌ غير صحيح{% endif %}</b>
+    <p dir="ltr">{{ w.word if mode == "recall" else w.form }}
+      {% if mode != "recall" %}({{ w.word }}){% endif %}</p>
+    <a class="button" href="/quiz">التالي</a>
+  </div>
 {% endif %}
 {% endblock %}

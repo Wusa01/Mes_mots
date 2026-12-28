@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>دفتر مفرداتي</title>
-  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
+  <main>{% block content %}{% endblock %}</main>
   <nav>
-    {% for url, name in [("/", "التدريب"), ("/add", "إضافة"), ("/words", "كلماتي"), ("/hard", "الصعبة"), ("/stats", "الإحصاء")] %}
-      <a href="{{ url }}" {% if request.path == url %}class="active"{% endif %}>{{ name }}</a>
+    {% for url, icon, name in [("/", "🎯", "التدريب"), ("/add", "➕", "إضافة"), ("/words", "📚", "كلماتي"), ("/hard", "💪", "الصعبة"), ("/stats", "📊", "الإحصاء")] %}
+      <a href="{{ url }}" {% if request.path == url or (url == "/" and request.path == "/quiz") %}class="active"{% endif %}><span>{{ icon }}</span>{{ name }}</a>
     {% endfor %}
   </nav>
-  {% block content %}{% endblock %}
   <script src="/static/app.js"></script>
 </body>
 </html>
