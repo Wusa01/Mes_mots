@@ -2,7 +2,7 @@ import os, random, re
 from datetime import date
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, session, Response
-import db, quiz, progress
+import db, quiz, progress, stages, dictation, lessons
 from parser import parse
 from tts import tts
 
@@ -16,6 +16,9 @@ app.secret_key = KEY.read_bytes()
 db.init()
 progress.init()
 db.backup()
+stages.init()
+lessons.init()
+app.jinja_env.globals['counts'] = lessons.counts
 
 def all_words():
     with db.connect() as con:
@@ -66,15 +69,10 @@ def add():
 @app.post("/start")
 def start():
     mode = request.form["mode"]
-    modes = ["write", "choice", "listen", "recall"]
-    if request.form.get("source") == "hard":
-        rows = hard_words()[:20]
-        random.shuffle(rows)
-    else:
-        rows = quiz.pick(all_words())
-    session["queue"] = [
-        [r["id"], random.choice(modes) if mode == "mix" else mode, False]
-        for r in rows]
+    source = request.form.get("source")
+    session["queue"], session["lesson"] = lessons.build(source, mode, all_words(), hard_words())
+    session["review"] = source == "review"
+    session["staged"] = False
     session["total"] = len(session["queue"])
     session["score"] = 0
     session["missed"] = []
@@ -88,8 +86,10 @@ def play():
     words = {r["id"]: r for r in all_words()}
     queue = [q for q in queue if q[0] in words]
     if not queue:
-        missed = [words[i] for i in session.get("missed", []) if i in words]
-        return render_template("quiz.html", state="end", missed=missed,
+        lessons.finish(session.pop("lesson", []))
+        ids = dict.fromkeys(session.get("missed", []))
+        return render_template("quiz.html", state="end",
+                               missed=[words[i] for i in ids if i in words],
                                streak=progress.streak(),
                                score=session["score"], total=session["total"])
     wid, mode, retry = queue[0]
@@ -104,7 +104,11 @@ def play():
         answer = request.form.get("answer", "")
         target = w["word"] if mode == "recall" else w["form"]
         result = quiz.check(answer, target, w["word"])
-        no_article = False
+        no_article, marks = False, []
+        if mode == "dictation":
+            result, marks = dictation.compare(answer, data["clean"], w["form"])
+        elif mode != "choice" and result != "exact":
+            marks = dictation.letters(answer, target)
         if mode == "recall" and result == "wrong":
             base = quiz.ARTICLE.sub("", quiz.norm(w["word"]))
             if quiz.bare(answer) == quiz.bare(base):
@@ -121,10 +125,15 @@ def play():
                 session["score"] += 1
             else:
                 session["missed"] = session.get("missed", []) + [wid]
-            if result == "wrong":
+            if session.get("staged"):
+                stages.advance(w, result)
+            if result == "wrong" and not session.get("lesson"):
                 queue.append([wid, mode, True])
+                lessons.forget(wid, session.get("review"))
+        if session.get("lesson") and result != "exact":
+            queue.append([wid, mode, True])
         session["queue"] = queue
-        return render_template("quiz.html", state="result", result=result,
+        return render_template("quiz.html", state="result", result=result, marks=marks, answer=answer,
                                no_article=no_article, **data)
 
     options = []

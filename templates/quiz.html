@@ -8,6 +8,15 @@
   <div class="hero"><span>🇫🇷</span><h1>Bonjour !</h1>
     <p>🔥 أيام متتالية: {{ streak }}</p><p>في دفترك {{ count }} كلمة</p></div>
   {% if count %}
+  {% set c = counts() %}
+  {% for source, label, n in [("review", "🔁 مراجعة", c.review), ("lesson", "📖 درس جديد", c.new)] %}
+    <form method="post" action="/start">
+      <input type="hidden" name="source" value="{{ source }}">
+      <input type="hidden" name="mode" value="mix">
+      <button class="big" {% if not n %}disabled style="opacity:.4"{% endif %}>{{ label }} ({{ n }})</button>
+    </form>
+  {% endfor %}
+  <h3>تدريب حر</h3>
   <form method="post" action="/start">
     <select name="mode">
       <option value="mix">متنوع</option>
@@ -15,8 +24,9 @@
       <option value="choice">اختيار من متعدد</option>
       <option value="listen">استماع ثم كتابة</option>
       <option value="recall">من العربية إلى الفرنسية</option>
+      <option value="dictation">إملاء الجملة</option>
     </select>
-    <button class="big">ابدأ ({{ [count, 20]|min }} سؤالاً)</button>
+    <button class="big">ابدأ التدريب</button>
   </form>
   {% else %}
     <a class="button" href="/add">أضف أول كلماتك</a>
@@ -35,7 +45,10 @@
 
 {% elif state == "ask" %}
   {% if retry %}<p class="no">محاولة ثانية</p>{% endif %}
-  {% if mode == "recall" %}
+  {% if mode == "dictation" %}
+    <p class="q">اسمع الجملة واكتبها كاملة</p>
+    <button type="button" data-say="{{ clean }}" data-auto>🔊 الجملة</button>
+  {% elif mode == "recall" %}
     <div class="q">{{ w.ar }}</div>
     <p>اكتب الكلمة بالفرنسية، مع أداة التعريف إن كانت اسماً.</p>
   {% else %}
@@ -60,6 +73,7 @@
 
 {% else %}
   <div class="q" dir="ltr">{{ clean }}</div>
+  {% if marks %}<p class="q" dir="ltr">{% for t, s in marks %}<span class="{{ 'ok' if s == 'ok' else 'no' }}" {% if s == 'near' %}style="color:#c77700"{% endif %}>{{ t }}</span>{% if mode == "dictation" %} {% endif %}{% endfor %}</p><p>كتبت: <bdi dir="ltr">{{ answer }}</bdi></p>{% endif %}
   <button type="button" data-say="{{ clean }}">🔊 استمع</button>
   <div class="sheet {{ 'good' if result == 'exact' else 'bad' }}">
     <b>{% if result == "exact" %}✅ صحيح!
